@@ -2,12 +2,9 @@
   "use strict";
 
   var CONTACT_EMAIL = "info@pearlassettitling.com";
-  var ANNUAL_RATE = 0.095;
-  var RESIDUAL_BY_TERM = { 24: 0.45, 36: 0.35, 48: 0.25, 60: 0.15 };
 
   var $ = function (s, root) { return (root || document).querySelector(s); };
   var $$ = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
-  var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
   /* Nav */
   var nav = $(".nav");
@@ -97,81 +94,17 @@
     });
   });
 
-  /* Estimator */
-  var state = { equipment: "Sleeper tractor", term: 48 };
-  var valueInput = $("#est-value");
-  var downInput = $("#est-down");
-  var qtyInput = $("#est-qty");
-
-  var paintRange = function (input) {
-    var pct = ((input.value - input.min) / (input.max - input.min)) * 100;
-    input.style.setProperty("--fill", pct + "%");
-  };
-
-  var calculate = function () {
-    var value = Number(valueInput.value);
-    var downPct = Number(downInput.value) / 100;
-    var qty = Number(qtyInput.value);
-    var n = state.term;
-    var r = ANNUAL_RATE / 12;
-    var down = value * downPct;
-    var financed = value - down;
-    var residual = value * RESIDUAL_BY_TERM[n];
-    var monthly = ((financed - residual / Math.pow(1 + r, n)) * r) / (1 - Math.pow(1 + r, -n));
-    monthly = Math.max(monthly, 0);
-
-    $("#out-value").textContent = money.format(value);
-    $("#out-down").textContent = Math.round(downPct * 100) + "%";
-    $("#out-qty").textContent = qty;
-    $("#res-monthly").textContent = money.format(monthly);
-    $("#res-per").textContent = qty > 1 ? "per unit · " + state.term + " months" : state.term + " months";
-    $("#res-down").textContent = money.format(down);
-    $("#res-residual").textContent = money.format(residual);
-    $("#res-fleet").textContent = money.format(monthly * qty);
-    [valueInput, downInput, qtyInput].forEach(paintRange);
-
-    state.summary = qty + " × " + state.equipment + ", " + n + "-month term, " + money.format(value) +
-      " value, " + Math.round(downPct * 100) + "% down. Estimated " + money.format(monthly) + "/mo per unit.";
-  };
-
-  $$(".segmented").forEach(function (group) {
-    group.addEventListener("click", function (e) {
-      var btn = e.target.closest("button");
-      if (!btn) return;
-      $$("button", group).forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
-      if (group.dataset.name === "equipment") {
-        state.equipment = btn.dataset.value;
-        valueInput.value = btn.dataset.price;
-      } else {
-        state.term = Number(btn.dataset.value);
-      }
-      calculate();
-    });
-  });
-  [valueInput, downInput, qtyInput].forEach(function (input) { input.addEventListener("input", calculate); });
-  calculate();
-
   /* Prefill the quote form from CTAs */
   var form = $("#quote-form");
   var selectOption = function (select, text) {
     var match = $$("option", select).find(function (o) { return o.textContent.toLowerCase() === text.toLowerCase(); });
     if (match) select.value = match.value;
   };
-  var equipmentMap = {
-    "Sleeper tractor": "Class 8 tractor", "Day cab tractor": "Class 8 tractor",
-    "53' dry van": "53' dry van", "Reefer trailer": "Reefer trailer", "Flatbed trailer": "Flatbed trailer"
-  };
   $$("[data-equipment]").forEach(function (a) {
     a.addEventListener("click", function () { selectOption($("#f-equipment"), a.dataset.equipment); });
   });
   $$("[data-program]").forEach(function (a) {
     a.addEventListener("click", function () { selectOption($("#f-program"), a.dataset.program); });
-  });
-  $("#res-cta").addEventListener("click", function () {
-    selectOption($("#f-equipment"), equipmentMap[state.equipment] || "Class 8 tractor");
-    $("#f-units").value = qtyInput.value;
-    var msg = $("#f-msg");
-    if (!msg.value.trim()) msg.value = "Estimator: " + state.summary;
   });
 
   /* Quote form */
