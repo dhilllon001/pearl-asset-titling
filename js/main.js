@@ -71,13 +71,15 @@
   var next = $('.round-btn[data-dir="1"]');
   var updateArrows = function () {
     var max = track.scrollWidth - track.clientWidth - 2;
+    $(".fleet__controls").style.visibility = max > 0 ? "visible" : "hidden";
     prev.disabled = track.scrollLeft <= 2;
     next.disabled = track.scrollLeft >= max;
   };
   $$(".round-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var card = $(".unit", track);
-      var step = card ? card.getBoundingClientRect().width + 20 : track.clientWidth;
+      var gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      var step = card ? card.getBoundingClientRect().width + gap : track.clientWidth;
       track.scrollBy({ left: step * Number(btn.dataset.dir), behavior: "smooth" });
     });
   });
